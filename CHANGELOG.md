@@ -1,6 +1,6 @@
 # Changelog
 
-## Unreleased
+## 0.4.1 — 2026-12-05
 
 - Web page is an installable PWA: manifest, icons, and a service worker that caches the page's files so it opens offline. The Pages workflow stamps the worker with the commit so installed copies update on each deploy.
 - Web: an ⓘ About button opens a dialog with a QR code for https://aelena.com/yapg/ (a static SVG from `scripts/make_qr.py`, so the page still needs no network and no QR library).
