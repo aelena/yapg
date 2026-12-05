@@ -263,7 +263,7 @@
     </dialog>
 
     <footer>
-      <p>Uses <code>window.crypto.getRandomValues()</code>. No data leaves your device. Installable, and works offline.</p>
+      <p>Uses <code>window.crypto.getRandomValues()</code>. What it generates never leaves your device; the only request is an anonymous page-view count (<a href="https://www.goatcounter.com/">GoatCounter</a>, no cookies). Installable, and works offline.</p>
     </footer>
   </main>
 
@@ -272,6 +272,9 @@
   <script src="wordlist_es.js"></script>
   <script src="wordlist_de.js"></script>
   <script src="app.js"></script>
+  <!-- Page-view stats only: no cookies, nothing generated is sent. Offline it just fails quietly. -->
+  <script data-goatcounter="https://aelena.goatcounter.com/count"
+          async src="//gc.zgo.at/count.js"></script>
   <script>
     const about = document.getElementById("about");
     document.getElementById("about-open").addEventListener("click", () => about.showModal());

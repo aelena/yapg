@@ -1,5 +1,6 @@
 // Cryptographically secure generator using window.crypto.getRandomValues.
-// No network calls: everything runs locally in your browser.
+// No network calls: everything runs locally in your browser. (index.html loads
+// GoatCounter for an anonymous page-view count; it never sees generated values.)
 // Mirrors src/keygen/core.py; keep the two in step.
 
 const ALNUM = "ABCDEFGHIJKLMNOPQRSTUVWXYZabcdefghijklmnopqrstuvwxyz0123456789";
