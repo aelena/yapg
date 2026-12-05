@@ -177,8 +177,14 @@ def recovery_code(length: int = 10, groups: int = 2) -> str:
     _check_range("length", length, *LIMITS["recovery_length"])
     _check_range("groups", groups, 1, length)
     raw = _from(RECOVERY_ALPHABET, length)
-    size = math.ceil(length / groups)
-    return "-".join(raw[i : i + size] for i in range(0, length, size))
+    # Exactly `groups` chunks; the first `extra` are one longer (10/4 -> 3-3-2-2).
+    size, extra = divmod(length, groups)
+    chunks, i = [], 0
+    for g in range(groups):
+        n = size + (g < extra)
+        chunks.append(raw[i : i + n])
+        i += n
+    return "-".join(chunks)
 
 
 def recovery_entropy_bits(length: int = 10) -> float:

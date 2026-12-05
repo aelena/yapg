@@ -101,12 +101,18 @@ function generatePassword(opts) {
 
 const passwordEntropyBits = (opts) => opts.length * Math.log2(charsets(opts).join("").length);
 
-// e.g. length=10, groups=2: "a1b2c-d3e4f"
+// e.g. length=10, groups=2: "a1b2c-d3e4f". Exactly `groups` chunks; the first
+// length % groups are one longer (10/4 -> 3-3-2-2). Mirrors core.recovery_code.
 function generateRecoveryCode(length, groups = 2) {
   const raw = randomFromAlphabet(RECOVERY_ALPHABET, length);
-  const size = Math.ceil(length / groups);
+  const size = Math.floor(length / groups);
+  const extra = length % groups;
   const parts = [];
-  for (let i = 0; i < length; i += size) parts.push(raw.slice(i, i + size));
+  for (let g = 0, i = 0; g < groups; g++) {
+    const n = size + (g < extra ? 1 : 0);
+    parts.push(raw.slice(i, i + n));
+    i += n;
+  }
   return parts.join("-");
 }
 
@@ -218,13 +224,14 @@ function presetSpec(name) {
   return { cmd, opts: cmd.opts(spec) };
 }
 
+// The CLI call that gives the same thing, plus what the preset expands to.
 function describePreset(name) {
   const spec = PRESETS[name];
   const args = Object.entries(spec)
     .filter(([k]) => k !== "command" && k !== "doc")
     .map(([k, v]) => `${k}=${JSON.stringify(v)}`)
-    .join(" ");
-  return `keygen ${spec.command} ${args}`;
+    .join(", ");
+  return `keygen preset ${name}  (${spec.command}: ${args})`;
 }
 
 // --- helpers --------------------------------------------------------------
@@ -292,7 +299,7 @@ const PANELS = {
     stem: "passphrases",
     read: () => ({
       words: num("phr-words", 3, 20, 6),
-      separator: $("phr-sep").value || "-",
+      separator: $("phr-sep").value, // empty is allowed, as in the CLI
       lang: $("phr-lang").value,
       capitalize: $("phr-cap").checked,
       digit: $("phr-digit").checked,
@@ -358,7 +365,13 @@ function generate(key) {
     showError(key, "");
     if (panel.entropy) updateStrength(key, panel.entropy(opts));
   } catch (e) {
+    // Leave nothing stale behind: no old batch to download, no old strength reading.
     $(`${key}-output`).value = "";
+    delete lastBatch[key];
+    $(`${key}-download`).disabled = true;
+    const bar = document.querySelector(`#${key}-strength span`);
+    if (bar) bar.style.width = "0";
+    if ($(`${key}-meta`)) $(`${key}-meta`).textContent = "";
     showError(key, e.message);
   }
 }
@@ -409,6 +422,57 @@ document.querySelectorAll(".copy").forEach((btn) => {
   const show = () => ($("pre-desc").textContent = describePreset(sel.value));
   sel.addEventListener("change", show);
   show();
+}
+
+// --- install --------------------------------------------------------------------
+// iOS has no install prompt API: the only route is Share > Add to Home Screen, so
+// there we show how. Chromium browsers fire beforeinstallprompt: there we show a
+// real button. Already installed (standalone) shows nothing. The dismissal is the
+// only thing the page stores, and it stays on this device.
+{
+  const banner = $("install-banner");
+  const text = $("install-text");
+  const btn = $("install-btn");
+  const aboutHint = $("about-install");
+  const DISMISSED = "yapg-install-dismissed";
+  const standalone = window.matchMedia("(display-mode: standalone)").matches || navigator.standalone === true;
+  const ios = /iPad|iPhone|iPod/.test(navigator.userAgent)
+    || (navigator.platform === "MacIntel" && navigator.maxTouchPoints > 1); // iPadOS reports as a Mac
+  const share = '<svg class="share" viewBox="0 0 24 24" aria-label="Share"><path d="M12 3v12M7 8l5-5 5 5M5 12v8h14v-8" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"/></svg>';
+  const iosHint = `Install it: tap ${share} Share, then <b>Add to Home Screen</b>. It works offline.`;
+  let deferred = null;
+
+  const dismissed = () => { try { return localStorage.getItem(DISMISSED) === "1"; } catch { return false; } };
+  const show = () => { if (!standalone && !dismissed()) banner.classList.remove("hidden"); };
+
+  $("install-close").addEventListener("click", () => {
+    banner.classList.add("hidden");
+    try { localStorage.setItem(DISMISSED, "1"); } catch { /* private mode: just hide */ }
+  });
+
+  if (standalone) {
+    aboutHint.textContent = "Installed: running from your home screen.";
+  } else if (ios) {
+    text.innerHTML = iosHint;
+    aboutHint.innerHTML = iosHint;
+    show();
+  }
+
+  window.addEventListener("beforeinstallprompt", (e) => {
+    e.preventDefault();
+    deferred = e;
+    text.textContent = "Install yapg as an app. It works offline.";
+    btn.classList.remove("hidden");
+    show();
+  });
+  btn.addEventListener("click", async () => {
+    if (!deferred) return;
+    deferred.prompt();
+    await deferred.userChoice;
+    deferred = null;
+    banner.classList.add("hidden");
+  });
+  window.addEventListener("appinstalled", () => banner.classList.add("hidden"));
 }
 
 // Generate one on load.

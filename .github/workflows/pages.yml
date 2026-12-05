@@ -24,6 +24,9 @@ jobs:
     steps:
       - uses: actions/checkout@v4
       - uses: actions/configure-pages@v5
+      # A new value per deploy makes installed copies fetch the new files.
+      - name: Stamp the service worker with the commit
+        run: sed -i "s/__BUILD__/${GITHUB_SHA::12}/" web/sw.js && grep -q "${GITHUB_SHA::12}" web/sw.js
       - uses: actions/upload-pages-artifact@v3
         with:
           path: web

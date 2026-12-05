@@ -48,7 +48,8 @@ def totp_code(
     """The current (or given-time) code for a base32 secret."""
     if algorithm not in ALGORITHMS:
         raise ValueError(f"algorithm must be one of {', '.join(ALGORITHMS)}")
-    padded = secret.upper().replace(" ", "") + "=" * (-len(secret) % 8)
+    clean = secret.upper().replace(" ", "").rstrip("=")
+    padded = clean + "=" * (-len(clean) % 8)
     key = base64.b32decode(padded, casefold=True)
     counter = int((time.time() if at is None else at) // period)
     digest = hmac.new(key, struct.pack(">Q", counter), getattr(hashlib, algorithm.lower())).digest()

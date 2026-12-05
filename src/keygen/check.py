@@ -91,7 +91,7 @@ def _passphrase(secret: str) -> tuple[int, str, float] | None:
     if len(tokens) < 2:
         return None
     for lang in core.LANGS:
-        words = set(core.wordlist(lang))
+        words = {w.lower() for w in core.wordlist(lang)}
         if all(t in words for t in tokens):
             return len(tokens), lang, len(tokens) * math.log2(len(words))
     return None

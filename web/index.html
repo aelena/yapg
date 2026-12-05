@@ -4,14 +4,33 @@
   <meta charset="utf-8" />
   <meta name="viewport" content="width=device-width, initial-scale=1" />
   <title>Key & Password Generator</title>
+  <meta name="description" content="API keys, passwords, passphrases, PINs and recovery codes, generated in your browser. Works offline." />
+  <meta name="theme-color" content="#0f1115" />
+  <link rel="manifest" href="manifest.webmanifest" />
+  <link rel="icon" type="image/png" sizes="32x32" href="icons/favicon-32.png" />
+  <link rel="apple-touch-icon" href="icons/apple-touch-icon.png" />
+  <meta name="apple-mobile-web-app-title" content="yapg" />
+  <meta name="apple-mobile-web-app-capable" content="yes" />
+  <meta name="mobile-web-app-capable" content="yes" />
+  <meta name="apple-mobile-web-app-status-bar-style" content="black-translucent" />
   <link rel="stylesheet" href="styles.css" />
 </head>
 <body>
   <main class="container">
     <header>
+      <button class="about-btn" id="about-open" type="button" aria-label="About and QR code" title="About">
+        <svg viewBox="0 0 24 24" width="20" height="20" aria-hidden="true"><circle cx="12" cy="12" r="10" fill="none" stroke="currentColor" stroke-width="2"/><path d="M12 11v6M12 7.5v.01" stroke="currentColor" stroke-width="2.4" stroke-linecap="round"/></svg>
+      </button>
       <h1>Key &amp; Password Generator</h1>
       <p class="lede">Cryptographically secure, generated entirely in your browser.</p>
     </header>
+
+    <!-- Shown by app.js only where it applies: iOS Safari hint, or a real install button. -->
+    <div class="install hidden" id="install-banner" role="note">
+      <p id="install-text"></p>
+      <button class="primary hidden" id="install-btn" type="button">Install app</button>
+      <button class="install-close" id="install-close" type="button" aria-label="Dismiss">&times;</button>
+    </div>
 
     <section class="card">
       <div class="tabs" role="tablist">
@@ -233,8 +252,18 @@
       </div>
     </section>
 
+    <dialog class="about" id="about" aria-labelledby="about-title">
+      <h2 id="about-title">yapg</h2>
+      <p class="lede small">Yet another password generator. Scan to open this page on your phone, then add it to your home screen: it works offline.</p>
+      <img class="qr" src="icons/qr-yapg.svg" width="232" height="232" alt="QR code for https://aelena.com/yapg/" />
+      <p class="url"><a href="https://aelena.com/yapg/">aelena.com/yapg</a></p>
+      <p class="meta" id="about-install"></p>
+      <p class="meta">Also a CLI: <code>pip install yapg-py</code> &middot; <a href="https://github.com/aelena/yapg">source on GitHub</a></p>
+      <form method="dialog"><button class="secondary" type="submit">Close</button></form>
+    </dialog>
+
     <footer>
-      <p>Uses <code>window.crypto.getRandomValues()</code>. No data leaves your device.</p>
+      <p>Uses <code>window.crypto.getRandomValues()</code>. No data leaves your device. Installable, and works offline.</p>
     </footer>
   </main>
 
@@ -243,5 +272,14 @@
   <script src="wordlist_es.js"></script>
   <script src="wordlist_de.js"></script>
   <script src="app.js"></script>
+  <script>
+    const about = document.getElementById("about");
+    document.getElementById("about-open").addEventListener("click", () => about.showModal());
+    // Click on the backdrop closes it too.
+    about.addEventListener("click", (e) => { if (e.target === about) about.close(); });
+    if ("serviceWorker" in navigator) {
+      window.addEventListener("load", () => navigator.serviceWorker.register("sw.js").catch(() => {}));
+    }
+  </script>
 </body>
 </html>

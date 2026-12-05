@@ -82,6 +82,19 @@ def test_totp_rfc6238_vectors():
     assert totp.totp_code(secret, at=1234567890, digits=8) == "89005924"
 
 
+def test_totp_code_accepts_spaced_and_padded_secrets():
+    plain = totp.totp_code("JBSWY3DPEHPK3PXP", at=59)
+    assert totp.totp_code("JBSW Y3DP EHPK 3PXP", at=59) == plain
+    assert totp.totp_code("jbswy3dpehpk3pxp", at=59) == plain
+    assert totp.totp_code("JBSWY3DPEHPK3PXP====", at=59) == plain
+
+
+def test_check_detects_passphrase_with_capitalised_list_words():
+    caps = [w for w in core.wordlist("es") if w[0].isupper()][:3]
+    r = check.analyse("-".join(caps))
+    assert r.passphrase_lang == "es" and r.passphrase_words == 3
+
+
 def test_totp_secret_and_uri():
     s = totp.totp_secret()
     assert re.match(r"^[A-Z2-7]{32}$", s)
@@ -185,6 +198,23 @@ def test_selftest_cli():
 
 
 # --- web page parity -----------------------------------------------------------
+
+
+def test_web_service_worker_caches_every_page_file():
+    """sw.js precaches the page's files; a file added to web/ and left out breaks offline use."""
+    from pathlib import Path
+
+    web = Path(__file__).resolve().parents[1] / "web"
+    sw = (web / "sw.js").read_text(encoding="utf-8")
+    block = sw.split("const ASSETS = [")[1].split("];")[0]
+    listed = set(re.findall(r'^\s*"([^"]+)",$', block, re.M))
+    on_disk = {p.relative_to(web).as_posix() for p in web.rglob("*") if p.is_file()} - {"sw.js"}
+    assert listed - {"./"} == on_disk
+    assert '"__BUILD__"' in sw, "the Pages workflow stamps this placeholder"
+    manifest = json.loads((web / "manifest.webmanifest").read_text(encoding="utf-8"))
+    for icon in manifest["icons"]:
+        assert (web / icon["src"]).is_file()
+    assert {i["sizes"] for i in manifest["icons"]} >= {"192x192", "512x512"}
 
 
 def test_web_presets_mirror_builtin():

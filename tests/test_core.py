@@ -117,6 +117,14 @@ def test_recovery_code_groups():
     assert core.recovery_code(8, groups=1).count("-") == 0
 
 
+@pytest.mark.parametrize("length,groups", [(6, 4), (9, 4), (10, 4), (7, 3), (32, 4), (6, 6)])
+def test_recovery_code_honours_group_count(length, groups):
+    parts = core.recovery_code(length, groups=groups).split("-")
+    assert len(parts) == groups
+    assert sum(map(len, parts)) == length
+    assert max(map(len, parts)) - min(map(len, parts)) <= 1
+
+
 def test_recovery_code_never_has_ambiguous():
     for _ in range(N):
         assert not (set(core.recovery_code(32)) & set("0O1Il"))

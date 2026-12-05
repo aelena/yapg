@@ -1,5 +1,15 @@
 # Changelog
 
+## Unreleased
+
+- Web page is an installable PWA: manifest, icons, and a service worker that caches the page's files so it opens offline. The Pages workflow stamps the worker with the commit so installed copies update on each deploy.
+- Web: an ⓘ About button opens a dialog with a QR code for https://aelena.com/yapg/ (a static SVG from `scripts/make_qr.py`, so the page still needs no network and no QR library).
+- Web: install prompt. On iPhone/iPad a dismissible banner says Share > Add to Home Screen (iOS has no install API); Chromium browsers get a real Install button. Hidden once installed. Apple standalone meta tags.
+- Fix: `recovery --groups N` now always gives exactly N chunks (6 chars in 4 groups used to come out as 3, and 9 as 3). Same fix on the web page.
+- Fix: `totp code` failed with "Incorrect padding" on secrets written with spaces (`JBSW Y3DP ...`).
+- Fix: `check` did not recognise a Spanish passphrase that used one of the list's capitalised words, so it overstated the bits.
+- Web: an error no longer leaves the previous batch downloadable or the old strength reading on screen; the passphrase separator may be empty, as in the CLI; the Presets tab shows the real `keygen preset NAME` command.
+
 ## 0.4.0 — 2026-11-04
 
 - Distribution renamed to `yapg-py` for PyPI (`yapg` there is an unrelated project). The import package is still `keygen`; the commands are still `keygen` and `yapg`.
