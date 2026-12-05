@@ -41,13 +41,15 @@ self.addEventListener("activate", (event) => {
 });
 
 // Cache first: the files only change with a deploy, and a deploy changes BUILD.
+// Look only in our own cache: other apps on this origin keep caches of their own.
 self.addEventListener("fetch", (event) => {
   const req = event.request;
   if (req.method !== "GET" || new URL(req.url).origin !== self.location.origin) return;
   event.respondWith(
-    caches.match(req, { ignoreSearch: true }).then((hit) => {
+    caches.open(CACHE).then(async (cache) => {
+      const hit = await cache.match(req, { ignoreSearch: true });
       if (hit) return hit;
-      if (req.mode === "navigate") return caches.match("index.html").then((page) => page || fetch(req));
+      if (req.mode === "navigate") return (await cache.match("index.html")) || fetch(req);
       return fetch(req);
     }),
   );
